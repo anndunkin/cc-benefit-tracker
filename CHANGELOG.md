@@ -4,7 +4,11 @@ All notable changes to Credit Card Benefit Tracker follow this file. Versions fo
 
 ## Unreleased
 
+## v1.0.34 - 2026-11-29
+
 - Added Electron Builder's `minimatch` 11.0.1 override and updated React Router DOM from 7.18.5 to 7.18.7.
+- Updated the README release version and native-build runtime notes.
+- Set explicit custom icons for the packaged executable, installer, and uninstaller.
 - `npm audit` reports zero vulnerabilities; all 439 tests and the production build pass.
 
 ## v1.0.33 - 2026-11-24
