@@ -45,6 +45,9 @@ module.exports = {
     createStartMenuShortcut: true,
     shortcutName: "Credit Card Benefit Tracker",
     deleteAppDataOnUninstall: false,
+    installerIcon: "assets/icon.ico",
+    uninstallerIcon: "assets/icon.ico",
+    installerHeaderIcon: "assets/icon.ico",
     include: "scripts/installer.nsh"
   },
   mac: {
