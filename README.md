@@ -2,7 +2,7 @@
 
 Windows desktop application that tracks the credit card and airline/hotel status benefits you have available and how many of them you've used. Built with Electron + React + TypeScript + SQLite. All data stays on your machine — no cloud, no accounts, no telemetry.
 
-**Current release: v1.0.34**
+**Current release: v1.0.35**
 
 ## Highlights
 
