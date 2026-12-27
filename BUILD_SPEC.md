@@ -4,10 +4,10 @@ Reference document for building, testing, signing, and packaging the app.
 
 ## Stack
 
-- **Runtime**: Electron 32 (Chromium 128, Node 20)
+- **Runtime**: Electron 45
 - **UI**: React 18 + TypeScript 5, react-router 6, Tailwind CSS
 - **Bundler**: Vite 5
-- **DB**: better-sqlite3 11 (native module, prebuilt binary bundled under `prebuilt-win32-x64/`)
+- **DB**: better-sqlite3 13 (native module; uses the binary shipped in the npm package)
 - **Tests**: vitest 1.6 (node env for backend, jsdom optional for UI)
 - **Installer**: electron-builder → NSIS x64
 - **Signing**: osslsigncode + self-signed 10-year SHA-256 cert (`CN=Ann Dunkin, O=Dunkin Global Advisors, OU=Software, C=US`)
@@ -36,9 +36,8 @@ cc-benefit-tracker/
 │   ├── components/          RefreshBanner, LogUsageModal, BenefitEditor
 │   └── main.tsx, App.tsx, theme.tsx, index.css
 ├── tests/                   vitest test suites + electron mock + helpers
-├── scripts/                 afterPack, copy-electron-assets, clean-tsbuildinfo, generate_seed.py, build-refresh-proposals.mjs, installer.nsh
+├── scripts/                 copy-electron-assets, clean-tsbuildinfo, generate_seed.py, build-refresh-proposals.mjs, installer.nsh
 ├── build/                   sign.sh + signing.crt (signing.key gitignored)
-├── prebuilt-win32-x64/      better_sqlite3.node prebuilt binary for Windows x64
 ├── refresh-proposals/       Reviewed benefit-change lists (JSON) offered on the Quarterly Refresh screen
 └── benefits-research.json   Immutable input to scripts/generate_seed.py
 ```

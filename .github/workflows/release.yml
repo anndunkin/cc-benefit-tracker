@@ -15,7 +15,7 @@ jobs:
   build-and-release:
     name: Build Windows x64 and publish release
     timeout-minutes: 20
-    runs-on: windows-latest   # must be Windows to compile better-sqlite3 for the Electron ABI and build the NSIS installer
+    runs-on: windows-latest   # must be Windows to build and test the NSIS installer
 
     steps:
       # ── 1. Checkout full history so the tag commit is available ──────────────
@@ -41,8 +41,8 @@ jobs:
         run: npm ci
 
       # ── 4. Run test suite ─────────────────────────────────────────────────────
-      # Runs against the plain npm-installed better-sqlite3 build (host Node
-      # ABI), before any Electron-ABI rebuild happens below.
+      # better-sqlite3 13.x ships one Node-API binary that works in both Node and
+      # Electron, so tests and the packaged app use the same file.
       - name: Run tests
         run: npx vitest run
 
@@ -55,28 +55,24 @@ jobs:
       - name: Build
         run: npm run build
 
-      # ── 6. Refresh the vendored prebuilt better-sqlite3 binary ────────────────
-      # This repo's electron-builder config sets npmRebuild: false and its
-      # afterPack.js hook copies prebuilt-win32-x64/better_sqlite3.node into the
-      # packaged app instead of letting electron-builder rebuild it. That vendored
-      # file was previously built for Electron ABI 145 (Electron 41) and is now
-      # stale for Electron 44 (ABI 149). better-sqlite3's official prebuilds
-      # only cover up to ABI 146 (Electron 42), so we compile it fresh here on a
-      # real Windows runner and overwrite the vendored copy before packaging.
-      # Done after tests above, which ran against the host-ABI build instead.
-      - name: Rebuild better-sqlite3 for Electron and refresh vendored binary
-        shell: bash
-        run: |
-          npx electron-rebuild -f -w better-sqlite3
-          mkdir -p prebuilt-win32-x64
-          cp node_modules/better-sqlite3/build/Release/better_sqlite3.node prebuilt-win32-x64/better_sqlite3.node
-          echo "Refreshed prebuilt-win32-x64/better_sqlite3.node for Electron 44 (ABI 149)"
-
-      # ── 7. Package with electron-builder (zip + nsis) ────────────────────────
+      # ── 6. Package with electron-builder (zip + nsis) ────────────────────────
       - name: Package Windows installers
         run: npx electron-builder --config electron-builder.config.js --win --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Verify packaged SQLite binding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = 'node_modules/better-sqlite3/prebuilds/win32-x64.node'
+          $unpacked = 'dist-installer/win-unpacked/resources/app.asar.unpacked'
+          $bindings = @(Get-ChildItem $unpacked -Recurse -Filter '*.node')
+          if ($bindings.Count -ne 1) { throw "Expected one packaged native binding, found $($bindings.Count)" }
+          $expected = (Get-FileHash $source -Algorithm SHA256).Hash
+          $actual = (Get-FileHash $bindings[0].FullName -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'Packaged SQLite binding differs from the published package' }
+          Write-Host "PASS: packaged SQLite binding matches better-sqlite3 ($actual)"
 
       - name: Test signed installer, upgrade, runtime, reinstall, uninstall and repair
         timeout-minutes: 8
