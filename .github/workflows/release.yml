@@ -40,6 +40,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Electron downloads its binary on first use; do it here so tests don't time out.
+      - name: Download Electron
+        run: npx install-electron
+
       # ── 4. Run test suite ─────────────────────────────────────────────────────
       # better-sqlite3 13.x ships one Node-API binary that works in both Node and
       # Electron, so tests and the packaged app use the same file.
