@@ -4,6 +4,8 @@ All notable changes to Credit Card Benefit Tracker follow this file. Versions fo
 
 ## Unreleased
 
+- The Windows workflow downloads Electron before running tests, so a slow download no longer fails a test.
+
 ## v1.0.36 - 2026-12-27
 
 - Updated Electron from 43.x to 45.8.2. Support for Electron 43 is scheduled to end on January 4, 2027.
