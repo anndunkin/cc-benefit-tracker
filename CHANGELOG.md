@@ -5,6 +5,8 @@ All notable changes to Credit Card Benefit Tracker follow this file. Versions fo
 ## Unreleased
 
 - The Windows workflow downloads Electron before running tests, so a slow download no longer fails a test.
+- Test installers built by GitHub are uploaded only on manual runs, kept for 1 day at most, and deleted when a newer one replaces them or a release is published. Release downloads are unchanged.
+- Publishing with the manual "Publish verified Windows build" workflow must now happen within a day of the build.
 
 ## v1.0.36 - 2026-12-27
 
