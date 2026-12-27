@@ -35,13 +35,12 @@ try {
   Run-Setup $setup
   if ((Get-AuthenticodeSignature $exe).Status -ne 'Valid') { throw 'Installed application signature invalid' }
   if ((Get-AuthenticodeSignature (Join-Path $installDir "Uninstall $product.exe")).Status -ne 'Valid') { throw 'Uninstaller signature invalid' }
-  $rebuilt = (Get-FileHash node_modules/better-sqlite3/build/Release/better_sqlite3.node -Algorithm SHA256).Hash
-  $vendored = (Get-FileHash prebuilt-win32-x64/better_sqlite3.node -Algorithm SHA256).Hash
-  $installedBinding = Get-ChildItem "$installDir/resources" -Recurse -Filter 'better_sqlite3.node' | Select-Object -First 1
-  if (-not $installedBinding -or ($rebuilt -ne $vendored) -or ((Get-FileHash $installedBinding.FullName -Algorithm SHA256).Hash -ne $rebuilt)) {
-    throw 'Rebuilt, vendored and installed SQLite bindings must match'
+  $published = (Get-FileHash node_modules/better-sqlite3/prebuilds/win32-x64.node -Algorithm SHA256).Hash
+  $installedBindings = @(Get-ChildItem "$installDir/resources" -Recurse -Filter '*.node')
+  if (($installedBindings.Count -ne 1) -or ((Get-FileHash $installedBindings[0].FullName -Algorithm SHA256).Hash -ne $published)) {
+    throw 'The installed app must contain exactly one SQLite binding, matching the published better-sqlite3 binary'
   }
-  Write-Host "PASS: rebuilt, vendored and installed SQLite binding SHA-256 $rebuilt"
+  Write-Host "PASS: installed SQLite binding matches better-sqlite3; SHA-256 $published"
   Smoke
   Write-Host 'PASS: certificate reconciliation, deduplication and edited Hyatt expiration displayed in the new year without a redemption'
   Write-Host 'PASS: logged two-night Omni reservation generated a separate unused award; one-night reservations did not combine; IHG summary shows the $250 single-purchase requirement'

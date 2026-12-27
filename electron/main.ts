@@ -202,10 +202,10 @@ function showAboutDialog(): void {
     defaultId: 1,
     cancelId: 1,
     icon: appIconPath(),
-  }).then(res => {
+  }).then(async res => {
     if (res.response === 0) {
       const { clipboard } = require('electron');
-      clipboard.writeText(`Credit Card Benefit Tracker v${version}`);
+      await clipboard.writeText(`Credit Card Benefit Tracker v${version}`);
     }
   }).catch(err => logError(`about dialog error: ${err}`));
 }

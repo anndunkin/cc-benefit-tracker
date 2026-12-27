@@ -15,7 +15,7 @@ jobs:
   build-and-release:
     name: Build Windows x64 and publish release
     timeout-minutes: 20
-    runs-on: windows-latest   # must be Windows to compile better-sqlite3 for the Electron ABI and build the NSIS installer
+    runs-on: windows-latest   # must be Windows to build and test the NSIS installer
 
     steps:
       # ── 1. Checkout full history so the tag commit is available ──────────────
@@ -26,7 +26,7 @@ jobs:
 
       # ── 2. Set up Node.js ────────────────────────────────────────────────────
       - name: Set up Node.js 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -41,8 +41,8 @@ jobs:
         run: npm ci
 
       # ── 4. Run test suite ─────────────────────────────────────────────────────
-      # Runs against the plain npm-installed better-sqlite3 build (host Node
-      # ABI), before any Electron-ABI rebuild happens below.
+      # better-sqlite3 13.x ships one Node-API binary that works in both Node and
+      # Electron, so tests and the packaged app use the same file.
       - name: Run tests
         run: npx vitest run
 
@@ -55,28 +55,24 @@ jobs:
       - name: Build
         run: npm run build
 
-      # ── 6. Refresh the vendored prebuilt better-sqlite3 binary ────────────────
-      # This repo's electron-builder config sets npmRebuild: false and its
-      # afterPack.js hook copies prebuilt-win32-x64/better_sqlite3.node into the
-      # packaged app instead of letting electron-builder rebuild it. That vendored
-      # file was previously built for Electron ABI 145 (Electron 41) and is now
-      # stale for Electron 43.4.0 (ABI 148). better-sqlite3's official prebuilds
-      # only cover up to ABI 146 (Electron 42), so we compile it fresh here on a
-      # real Windows runner and overwrite the vendored copy before packaging.
-      # Done after tests above, which ran against the host-ABI build instead.
-      - name: Rebuild better-sqlite3 for Electron and refresh vendored binary
-        shell: bash
-        run: |
-          npx electron-rebuild -f -w better-sqlite3
-          mkdir -p prebuilt-win32-x64
-          cp node_modules/better-sqlite3/build/Release/better_sqlite3.node prebuilt-win32-x64/better_sqlite3.node
-          echo "Refreshed prebuilt-win32-x64/better_sqlite3.node for Electron 43 (ABI 148)"
-
-      # ── 7. Package with electron-builder (zip + nsis) ────────────────────────
+      # ── 6. Package with electron-builder (zip + nsis) ────────────────────────
       - name: Package Windows installers
         run: npx electron-builder --config electron-builder.config.js --win --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Verify packaged SQLite binding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = 'node_modules/better-sqlite3/prebuilds/win32-x64.node'
+          $unpacked = 'dist-installer/win-unpacked/resources/app.asar.unpacked'
+          $bindings = @(Get-ChildItem $unpacked -Recurse -Filter '*.node')
+          if ($bindings.Count -ne 1) { throw "Expected one packaged native binding, found $($bindings.Count)" }
+          $expected = (Get-FileHash $source -Algorithm SHA256).Hash
+          $actual = (Get-FileHash $bindings[0].FullName -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'Packaged SQLite binding differs from the published package' }
+          Write-Host "PASS: packaged SQLite binding matches better-sqlite3 ($actual)"
 
       - name: Test signed installer, upgrade, runtime, reinstall, uninstall and repair
         timeout-minutes: 8
@@ -138,7 +134,7 @@ jobs:
       # ── 11. Create GitHub Release and upload assets ───────────────────────────
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           name: "Credit Card Benefit Tracker v${{ steps.version.outputs.VERSION }}"
           tag_name: ${{ github.ref_name }}

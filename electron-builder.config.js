@@ -9,19 +9,22 @@ module.exports = {
     "!node_modules/*/{CHANGELOG.md,README.md,readme.md}",
     "!node_modules/*/{test,__tests__,tests,example,examples}",
     "!node_modules/.bin",
-    "prebuilt-win32-x64/**/*"
+    // Never ship a local build: better-sqlite3 prefers build/Release over the
+    // published binaries in prebuilds/ when both exist.
+    "!node_modules/better-sqlite3/{build,deps,src}"
   ],
   asar: true,
   asarUnpack: [
-    "node_modules/better-sqlite3/build/Release/*.node",
+    "node_modules/better-sqlite3/prebuilds/*.node",
     "electron/dist/preload.js"
   ],
   extraResources: [
     { from: "assets", to: "assets" }
   ],
   npmRebuild: false,
-  afterPack: "./scripts/afterPack.js",
   win: {
+    // Named explicitly because ${platform} means the build host, not the target.
+    files: ["!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)"],
     target: [
       { target: "zip", arch: ["x64"] },
       { target: "nsis", arch: ["x64"] }
