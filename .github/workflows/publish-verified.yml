@@ -12,7 +12,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write   # needed to delete the test build after it is published
 
 jobs:
   publish:
@@ -60,3 +60,17 @@ jobs:
             verified/build/release-signing.cer
             verified/release-evidence/windows-validation.txt
             docs/validation-${{ steps.provenance.outputs.version }}.md
+
+      # Runs before a new test installer is uploaded, and after a release is published.
+      # Only workflow artifacts are deleted; installers on GitHub Releases are not touched.
+      - name: Delete test installers that are no longer needed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          IDS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=verified-windows-build&per_page=100" --jq '.artifacts[] | select(.expired | not) | .id')
+          for ID in $IDS; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID"
+            echo "Deleted test installer artifact $ID"
+          done
