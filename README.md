@@ -2,7 +2,7 @@
 
 Windows desktop application that tracks the credit card and airline/hotel status benefits you have available and how many of them you've used. Built with Electron + React + TypeScript + SQLite. All data stays on your machine — no cloud, no accounts, no telemetry.
 
-**Current release: v1.0.35**
+**Current release: v1.0.36**
 
 ## Highlights
 
@@ -46,12 +46,13 @@ bash build/sign.sh   # Sign the installer with build/signing.crt (Windows only, 
 
 ## Platform modernization (v1.0.15)
 
-The application now runs on **Electron 43**, React 19, React Router 7, Vite 8,
+The application now runs on **Electron 44** (since v1.0.36), React 19, React Router 7, Vite 8,
 Vitest 4, Tailwind CSS 4, and TypeScript 7. The Tailwind integration now uses
 the first-party Vite plugin and CSS-first theme configuration. `better-sqlite3`
 remains on the stable 12.x line. The Windows release workflow uses Node.js 22
 and rebuilds the native binding for the target Electron ABI; the 13.x major
-upgrade was not included in this release.
+upgrade was not included in this release. Version 12.11.1 does not compile
+against Electron 45, so moving past Electron 44 requires that upgrade first.
 
 ## Data model
 
